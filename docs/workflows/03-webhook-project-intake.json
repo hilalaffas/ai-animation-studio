@@ -1,0 +1,266 @@
+{
+  "name": "03 - Webhook Project Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-animation/create-project-task",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -112,
+        16
+      ],
+      "id": "ebb5cf31-9b42-4533-850b-7ce35615ee2f",
+      "name": "Webhook",
+      "webhookId": "b6b9a0e2-0089-450b-aa57-8b3586683ca8",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "U84yGKOtArMplt9a",
+          "name": "AI Animation Studio Webhook"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/api/v1/projects",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    name: $json.project.name,\n    description: $json.project.description\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6fd51d82-7649-4c15-b692-90ffbf0872b0",
+      "name": "Create Project"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://api:8000/api/v1/projects/' + $('Create Project').first().json.id + '/tasks' }}",
+        "sendBody": true,
+        "contentType": "=json",
+        "specifyBody": "json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={{\n  {\n    title: $('Validate Input').first().json.task.title,\n    description: $('Validate Input').first().json.task.description\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "5dad1f3c-8080-4c47-92e1-0584325fb054",
+      "name": "Create Task"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: false,\n    message: \"Invalid request body\",\n    errors: $json.errors\n  }\n}}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        192
+      ],
+      "id": "95e8f5b6-7e7b-49a0-b1ab-1be265502012",
+      "name": "Respond Invalid Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "0f63ddd0-69b3-4fbb-9ac7-a4190ecd9619",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        48
+      ],
+      "id": "61777f9d-8ed5-4270-83e3-729539486d12",
+      "name": "Valid Request?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst body = input.body ?? {};\n\nconst project = body.project ?? {};\nconst task = body.task ?? {};\n\nconst errors = [];\n\nconst projectName =\n  typeof project.name === 'string'\n    ? project.name.trim()\n    : '';\n\nconst projectDescription =\n  typeof project.description === 'string'\n    ? project.description.trim()\n    : null;\n\nconst taskTitle =\n  typeof task.title === 'string'\n    ? task.title.trim()\n    : '';\n\nconst taskDescription =\n  typeof task.description === 'string'\n    ? task.description.trim()\n    : null;\n\n// Project validation\nif (projectName.length < 2 || projectName.length > 120) {\n  errors.push(\n    \"project.name must contain 2-120 characters\"\n  );\n}\n\nif (\n  project.description !== undefined &&\n  project.description !== null &&\n  typeof project.description !== 'string'\n) {\n  errors.push(\n    \"project.description must be a string or null\"\n  );\n}\n\n// Task validation\nif (taskTitle.length < 2 || taskTitle.length > 160) {\n  errors.push(\n    \"task.title must contain 2-160 characters\"\n  );\n}\n\nif (\n  task.description !== undefined &&\n  task.description !== null &&\n  typeof task.description !== 'string'\n) {\n  errors.push(\n    \"task.description must be a string or null\"\n  );\n}\n\nreturn [\n  {\n    json: {\n      valid: errors.length === 0,\n      errors,\n      project: {\n        name: projectName,\n        description: projectDescription\n      },\n      task: {\n        title: taskTitle,\n        description: taskDescription\n      }\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        16
+      ],
+      "id": "c0d30198-f2b7-4586-a5e9-364c326fc7e0",
+      "name": "Validate Input"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    success: true,\n    message: \"Project and Task created successfully\",\n    project: $('Create Project').first().json,\n    task: $('Get Task').first().json\n  }\n}}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1056,
+        0
+      ],
+      "id": "241a2582-3a2d-4b73-988b-34f948efab91",
+      "name": "Respond Success"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'http://api:8000/api/v1/tasks/' + $json.id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        832,
+        0
+      ],
+      "id": "1e0e2f87-770a-4054-a24e-3e6af52405f9",
+      "name": "Get Task"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Project": {
+      "main": [
+        [
+          {
+            "node": "Create Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Task": {
+      "main": [
+        [
+          {
+            "node": "Get Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond Invalid Request": {
+      "main": [
+        []
+      ]
+    },
+    "Valid Request?": {
+      "main": [
+        [
+          {
+            "node": "Create Project",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Invalid Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Valid Request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond Success": {
+      "main": [
+        []
+      ]
+    },
+    "Get Task": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "06c808b7-6b59-4ddc-bc56-4d47d4c3f1a7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0670c88e13c836d8fba9f624665b84ed7aa61b20e16a850ab2b15aff93d1cea4"
+  },
+  "nodeGroups": [],
+  "id": "YeSeXS17CHkTaJ77",
+  "tags": []
+}

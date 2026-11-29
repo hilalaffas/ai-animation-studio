@@ -1,0 +1,83 @@
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Depends, HTTPException
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.database import Base, engine, get_db
+from app.models import Project
+from app.schemas import ProjectCreate, ProjectRead
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Local development bootstrap only.
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+app = FastAPI(
+    title="AI Animation Studio API",
+    description="Core backend for AI Animation Studio",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+
+@app.get("/")
+def root():
+    return {
+        "name": "AI Animation Studio API",
+        "version": "0.1.0",
+        "status": "running",
+    }
+
+
+@app.get("/health")
+def health(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+
+        return {
+            "status": "ok",
+            "database": "connected",
+        }
+
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed",
+        )
+
+
+@app.post(
+    "/api/v1/projects",
+    response_model=ProjectRead,
+    status_code=201,
+)
+def create_project(
+    payload: ProjectCreate,
+    db: Session = Depends(get_db),
+):
+    project = Project(
+        name=payload.name,
+        description=payload.description,
+    )
+
+    db.add(project)
+    db.commit()
+    db.refresh(project)
+
+    return project
+
+
+@app.get(
+    "/api/v1/projects",
+    response_model=list[ProjectRead],
+)
+def list_projects(db: Session = Depends(get_db)):
+    return db.query(Project).order_by(
+        Project.created_at.desc()
+    ).all()
+    

@@ -1,0 +1,127 @@
+
+services:
+  # PostgreSQL - Database utama
+  db:
+    image: postgres:17
+    container_name: studio-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # FastAPI - Backend aplikasi
+  api:
+    build:
+      context: ./apps/api
+
+    container_name: studio-api
+    restart: unless-stopped
+    init: true
+
+    env_file:
+      - .env
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    volumes:
+      - ./apps/api:/app
+
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # n8n - Workflow automation dan AI Agent orchestration
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: studio-n8n
+    restart: unless-stopped
+
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: db
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: ${POSTGRES_USER}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: "false"
+      N8N_EDITOR_BASE_URL: http://localhost:5678/
+      WEBHOOK_URL: http://localhost:5678/
+
+      GENERIC_TIMEZONE: Asia/Jakarta
+      TZ: Asia/Jakarta
+
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+    ports:
+      - "127.0.0.1:5678:5678"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+          # RustFS - S3-compatible object storage
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    container_name: studio-rustfs
+    restart: unless-stopped
+
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+
+      RUSTFS_OBS_LOGGER_LEVEL: error
+
+    volumes:
+      - rustfs_data:/data
+
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+
+    command:
+      - /data
+
+# Persistent Docker volumes
+volumes:
+  postgres_data:
+  n8n_data:
+  rustfs_data:
