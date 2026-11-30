@@ -81,6 +81,8 @@ app = FastAPI(
 )
 from app.creative_director_routes import router as creative_director_router
 app.include_router(creative_director_router)
+from app.storyboard_routes import router as storyboard_router
+app.include_router(storyboard_router)
 
 
 # ==========================================
@@ -876,7 +878,7 @@ def get_ai_usage_summary(
             round(float(aggregate.average_duration_ms or 0))
         ),
         "by_model": breakdown,
-    }
+    }   
 
 
 
