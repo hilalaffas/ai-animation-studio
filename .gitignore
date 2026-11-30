@@ -26,3 +26,6 @@ tmp/
 temp/
 # Local backups
 backup/
+
+# Local Codex project memory (machine-specific)
+AGENTS.md

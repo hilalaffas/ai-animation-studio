@@ -11,6 +11,7 @@ from app.creative_director_routes import router as creative_director_router
 from app.storyboard_routes import router as storyboard_router
 from app.script_routes import router as script_router
 from app.art_direction_routes import router as art_direction_router
+from app.comfyui_routes import router as comfyui_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -34,5 +35,6 @@ for router in (
     storyboard_router,
     script_router,
     art_direction_router,
+    comfyui_router,
 ):
     app.include_router(router)
