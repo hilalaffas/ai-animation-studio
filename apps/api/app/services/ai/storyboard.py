@@ -42,7 +42,8 @@ SECURITY AND CREATIVE RULES:
   sound, and actionable image and video generation prompts.
 - Dialogue and narration may be empty strings when not needed.
 - Shot durations must be positive whole seconds and add up exactly to the brief's
-  requested duration_seconds.
+  requested duration_seconds. Add up every shot's duration_seconds before
+  answering and correct any mismatch.
 - Number shots sequentially starting at 1, with no gaps or duplicates.
 - Do not invent character names that conflict with the brief.
 - Return valid JSON only. Do not use Markdown fences or surrounding commentary.
@@ -82,6 +83,58 @@ exact before returning JSON.
 """
 
 
+def normalize_shot_durations(
+    shots: list,
+    expected_duration: int,
+) -> None:
+    """Fix small arithmetic drift in model-produced shot durations.
+
+    LLMs often miss an exact sum by a few seconds. Small drift is corrected
+    deterministically (1 second at a time, longest shots first); large drift
+    is rejected because it means the storyboard pacing is wrong.
+    """
+    total = sum(shot.duration_seconds for shot in shots)
+    diff = expected_duration - total
+
+    if diff == 0:
+        return
+
+    tolerance = max(3, round(expected_duration * 0.1))
+    if abs(diff) > tolerance:
+        raise ValueError(
+            "Storyboard shot durations do not add up to the requested duration."
+        )
+
+    logger.warning(
+        "Storyboard shot durations adjusted | expected=%s | actual=%s",
+        expected_duration,
+        total,
+    )
+
+    step = 1 if diff > 0 else -1
+    remaining = abs(diff)
+
+    while remaining > 0:
+        candidates = sorted(
+            (
+                shot
+                for shot in shots
+                if step > 0 or shot.duration_seconds > 1
+            ),
+            key=lambda shot: shot.duration_seconds,
+            reverse=True,
+        )
+        if not candidates:
+            raise ValueError(
+                "Storyboard shot durations do not add up to the requested duration."
+            )
+        for shot in candidates:
+            if remaining == 0:
+                break
+            shot.duration_seconds += step
+            remaining -= 1
+
+
 def parse_storyboard(
     response_text: str,
     expected_duration: int,
@@ -111,9 +164,7 @@ def parse_storyboard(
     if shot_numbers != expected_numbers:
         raise ValueError("Storyboard shot numbers must be sequential, starting at 1.")
 
-    shot_duration = sum(shot.duration_seconds for shot in content.shots)
-    if shot_duration != expected_duration:
-        raise ValueError("Storyboard shot durations do not add up to the requested duration.")
+    normalize_shot_durations(content.shots, expected_duration)
 
     return content
 

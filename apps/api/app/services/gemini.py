@@ -31,8 +31,20 @@ MODELS_TO_TRY = list(dict.fromkeys(
 
 FALLBACK_ERROR_CODES = {404, 429, 500, 503}
 
-MODEL_TIMEOUT_SECONDS = 12
-TOTAL_TIMEOUT_SECONDS = 25
+def _read_timeout(name: str, default: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError(f"Konfigurasi {name} harus berupa integer.") from exc
+
+    if value < 1:
+        raise RuntimeError(f"Konfigurasi {name} harus lebih besar dari nol.")
+
+    return value
+
+
+MODEL_TIMEOUT_SECONDS = _read_timeout("GEMINI_MODEL_TIMEOUT_SECONDS", 12)
+TOTAL_TIMEOUT_SECONDS = _read_timeout("GEMINI_TOTAL_TIMEOUT_SECONDS", 25)
 
 
 def get_error_code(error: Exception) -> int | None:
