@@ -9,11 +9,17 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.character_sheet_schemas import CharacterSheetSelection
 from app.image_generation_model import ImageGeneration
 from app.models import Asset, Project
 from app.schemas import AssetRead
 from app.services.images.base import IMAGE_EXTENSIONS, ImageProviderError
 from app.services.images.factory import get_image_provider, list_image_providers
+from app.services.images.character_sheets import (
+    build_character_sheet_prompt,
+    resolve_character,
+    save_character_sheet,
+)
 from app.storage import delete_asset, get_s3_client, upload_asset
 
 logger = logging.getLogger(__name__)
@@ -37,6 +43,7 @@ class ImageGenerationRequest(BaseModel):
     seed: int | None = Field(
         default=None, ge=0, le=2**31 - 1, description="Ignored by providers without seeds."
     )
+    character_sheet: CharacterSheetSelection | None = None
 
     @field_validator("prompt")
     @classmethod
@@ -125,8 +132,23 @@ async def generate_project_image(
         ) from exc
 
     try:
+        generation_prompt = payload.prompt
+        sheet_direction = None
+        sheet_character = None
+        if payload.character_sheet:
+            sheet_direction, sheet_character = resolve_character(
+                db,
+                project_id=project_id,
+                art_direction_id=payload.character_sheet.art_direction_id,
+                character_name=payload.character_sheet.character_name,
+            )
+            generation_prompt = build_character_sheet_prompt(
+                direction=sheet_direction,
+                character=sheet_character,
+                additional_instructions=payload.prompt,
+            )
         result = await get_image_provider(payload.provider).generate(
-            payload.prompt,
+            generation_prompt,
             steps=payload.steps,
             seed=payload.seed,
             model=payload.model,
@@ -163,13 +185,29 @@ async def generate_project_image(
             id=uuid.uuid4(),
             project_id=project_id,
             asset_id=asset_id,
-            prompt=payload.prompt,
+            prompt=generation_prompt,
             provider=result.provider,
             model=result.model,
             seed=result.seed,
         )
         db.add(asset)
+        # Persist the referenced asset row before inserting its generation record.
+        # The database enforces image_generations.asset_id -> assets.id, and the
+        # models do not define an ORM relationship for SQLAlchemy to order these inserts.
+        db.flush()
         db.add(generation)
+        if sheet_direction and sheet_character:
+            save_character_sheet(
+                db,
+                project_id=project_id,
+                art_direction_id=sheet_direction.id,
+                asset_id=asset_id,
+                character_name=sheet_character["name"],
+                source="provider_generation",
+                provider=result.provider,
+                model=result.model,
+                prompt=generation_prompt,
+            )
         db.commit()
         db.refresh(asset)
         db.refresh(generation)

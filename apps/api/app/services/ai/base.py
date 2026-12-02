@@ -35,5 +35,8 @@ class AIProvider(Protocol):
     async def generate(self, prompt: str) -> str:
         ...
 
-    async def generate_with_usage(self, prompt: str) -> AIResult:
+    async def generate_with_usage(
+        self, prompt: str, images: list[tuple[bytes, str]] | None = None
+    ) -> AIResult:
+        """``images``: optional (bytes, mime_type) pairs for vision-capable models."""
         ...

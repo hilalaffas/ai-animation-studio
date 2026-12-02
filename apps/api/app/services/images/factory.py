@@ -3,10 +3,12 @@ import os
 from app.services.images.base import ImageProvider, ImageProviderError
 from app.services.images.providers.cloudflare import CloudflareImageProvider
 from app.services.images.providers.gemini import GeminiImageProvider
+from app.services.images.providers.mock import MockImageProvider
 
 PROVIDERS = {
     "cloudflare": CloudflareImageProvider,
     "gemini": GeminiImageProvider,
+    "mock": MockImageProvider,  # offline tests: IMAGE_PROVIDER=mock
 }
 
 

@@ -10,6 +10,11 @@ def get_ai_provider() -> AIProvider:
     if provider_name == "gemini":
         return GeminiProvider()
 
+    if provider_name == "mock":  # offline plumbing tests, no quota
+        from app.services.ai.providers.mock_provider import MockProvider
+
+        return MockProvider()
+
     raise ValueError(
         f"AI provider '{provider_name}' belum didukung."
     )

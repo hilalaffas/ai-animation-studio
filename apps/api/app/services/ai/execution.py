@@ -81,6 +81,7 @@ async def execute_ai_request(
     *,
     prompt: str,
     project_id: uuid.UUID | None = None,
+    images: list[tuple[bytes, str]] | None = None,
 ) -> AIExecution:
     request_id = uuid.uuid4()
 
@@ -92,7 +93,7 @@ async def execute_ai_request(
     )
 
     try:
-        result = await get_ai_provider().generate_with_usage(prompt)
+        result = await get_ai_provider().generate_with_usage(prompt, images)
 
         attempts = result.attempts or (result.usage,)
 

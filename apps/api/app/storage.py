@@ -1,9 +1,13 @@
 
+import logging
 import os
 
 import boto3
 
 from botocore.config import Config
+from botocore.exceptions import ClientError
+
+logger = logging.getLogger(__name__)
 
 
 def get_s3_client():
@@ -126,6 +130,31 @@ def delete_asset(
         Bucket=bucket,
         Key=object_key,
     )
+
+
+def ensure_bucket() -> str:
+    """Create the configured bucket when it does not exist yet (idempotent).
+
+    A fresh RustFS volume has no bucket, which made project creation fail with
+    "Check database and RustFS". Never raises: returns a short status string.
+    """
+    bucket = os.getenv("S3_BUCKET")
+    if not bucket:
+        return "skipped: S3_BUCKET is not set"
+    try:
+        s3 = get_s3_client()
+        try:
+            s3.head_bucket(Bucket=bucket)
+            return "exists"
+        except ClientError as exc:
+            code = str(exc.response.get("Error", {}).get("Code", ""))
+            if code not in {"404", "NoSuchBucket", "NotFound"}:
+                raise
+        s3.create_bucket(Bucket=bucket)
+        return "created"
+    except Exception as exc:  # storage may still be starting; API must boot anyway
+        logger.warning("Bucket check failed: %s", type(exc).__name__)
+        return f"unavailable: {type(exc).__name__}"
 
 
 def check_storage_connection():

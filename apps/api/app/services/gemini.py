@@ -1,4 +1,5 @@
 ﻿import asyncio
+import base64
 import logging
 import os
 import re
@@ -31,8 +32,22 @@ MODELS_TO_TRY = list(dict.fromkeys(
 
 FALLBACK_ERROR_CODES = {404, 429, 500, 503}
 
-MODEL_TIMEOUT_SECONDS = 12
-TOTAL_TIMEOUT_SECONDS = 25
+def _read_timeout(name: str, default: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError(f"Konfigurasi {name} harus berupa integer.") from exc
+
+    if value < 1:
+        raise RuntimeError(f"Konfigurasi {name} harus lebih besar dari nol.")
+
+    return value
+
+
+# Structured documents (storyboard, script) need far more than 12s/25s.
+# Raise these in .env: GEMINI_MODEL_TIMEOUT_SECONDS / GEMINI_TOTAL_TIMEOUT_SECONDS.
+MODEL_TIMEOUT_SECONDS = _read_timeout("GEMINI_MODEL_TIMEOUT_SECONDS", 12)
+TOTAL_TIMEOUT_SECONDS = _read_timeout("GEMINI_TOTAL_TIMEOUT_SECONDS", 25)
 
 
 def get_error_code(error: Exception) -> int | None:
@@ -67,7 +82,21 @@ def safe_token_count(value) -> int | None:
         return None
 
 
-async def generate_response_with_usage(prompt: str) -> AIResult:
+def _build_input(prompt: str, images: list[tuple[bytes, str]] | None):
+    """Plain string for text-only calls; typed content blocks when images are attached."""
+    if not images:
+        return prompt
+    blocks: list[dict] = [{"type": "text", "text": prompt}]
+    for data, mime_type in images:
+        blocks.append(
+            {"type": "image", "data": base64.b64encode(data).decode("ascii"), "mime_type": mime_type}
+        )
+    return blocks
+
+
+async def generate_response_with_usage(
+    prompt: str, images: list[tuple[bytes, str]] | None = None
+) -> AIResult:
     if not prompt or not prompt.strip():
         raise ValueError("Prompt tidak boleh kosong.")
 
@@ -109,7 +138,7 @@ async def generate_response_with_usage(prompt: str) -> AIResult:
                 async with asyncio.timeout(timeout_seconds):
                     interaction = await client.aio.interactions.create(
                         model=model_name,
-                        input=prompt,
+                        input=_build_input(prompt, images),
                         generation_config=generation_config,
                     )
 

@@ -1,4 +1,6 @@
 import asyncio
+import base64
+import binascii
 import logging
 import os
 import re
@@ -80,10 +82,9 @@ class GeminiImageProvider:
                 api_key=self.api_key,
                 http_options=types.HttpOptions(timeout=timeout * 1000),
             )
-            response = client.models.generate_content(
+            response = client.interactions.create(
                 model=model,
-                contents=prompt,
-                config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
+                input=prompt,
             )
         except errors.APIError as exc:
             self._raise_for_api_error(exc)
@@ -132,6 +133,15 @@ class GeminiImageProvider:
 
     @staticmethod
     def _extract_image(response) -> bytes:
+        output_image = getattr(response, "output_image", None)
+        encoded = getattr(output_image, "data", None)
+        if isinstance(encoded, str) and encoded:
+            try:
+                return base64.b64decode(encoded, validate=True)
+            except (binascii.Error, ValueError) as exc:
+                raise ImageProviderError("Gemini returned invalid image data.") from exc
+
+        # Keep compatibility with SDK response objects that expose output parts directly.
         for candidate in getattr(response, "candidates", None) or []:
             content = getattr(candidate, "content", None)
             for part in getattr(content, "parts", None) or []:

@@ -97,13 +97,12 @@ class CloudflareImageProvider:
             )
 
         timeout = read_timeout_seconds()
-        return await asyncio.to_thread(self._generate_sync, prompt, steps, seed, selected, timeout)
+        return await asyncio.to_thread(self._generate_sync, prompt, steps, selected, timeout)
 
     def _generate_sync(
         self,
         prompt: str,
         steps: int,
-        seed: int | None,
         model: str,
         timeout: int,
     ) -> ImageGenerationResult:
@@ -112,9 +111,11 @@ class CloudflareImageProvider:
             "https://api.cloudflare.com/client/v4/accounts/"
             f"{quote(self.account_id, safe='')}/ai/run/{model_path}"
         )
+        # The Workers AI model page shows `seed` in examples, but the REST API
+        # validator currently rejects it as an additional property (422).
+        # Keep this adapter compatible with the live REST schema and don't
+        # report an unapplied seed as generation metadata.
         payload: dict[str, str | int] = {"prompt": prompt, "steps": steps}
-        if seed is not None:
-            payload["seed"] = seed
         request = Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
@@ -159,7 +160,7 @@ class CloudflareImageProvider:
             content_type=content_type,
             provider=self.name,
             model=model,
-            seed=seed,
+            seed=None,
         )
 
     @staticmethod

@@ -195,7 +195,7 @@ class CreativeBriefCreate(BaseModel):
 
     visual_style: str = Field(
         default="bebas",
-        max_length=200,
+        max_length=1500,
     )
 
     tone: str = Field(

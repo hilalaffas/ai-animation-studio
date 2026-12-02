@@ -13,6 +13,8 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Creates the "n8n" database on a FRESH volume (existing volumes: see docs/RUNNING.md).
+      - ./infrastructure/postgres-init:/docker-entrypoint-initdb.d:ro
 
     healthcheck:
       test:
@@ -36,6 +38,19 @@ services:
 
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      PIPER_BASE_URL: ${PIPER_BASE_URL:-http://piper:5000}
+      PIPER_DEFAULT_VOICE: ${PIPER_VOICE:-id_ID-news_tts-medium}
+      ANIMATION_WORKER_URL: ${ANIMATION_WORKER_URL:-http://animation-worker:8100}
+      # Interpolated from the shell first, then .env, so `start.ps1 -Mock` can override them.
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      IMAGE_PROVIDER: ${IMAGE_PROVIDER:-cloudflare}
+      TTS_PROVIDER: ${TTS_PROVIDER:-piper}
+      APPROVAL_MODE: ${APPROVAL_MODE:-manual}
+      EPISODE_MIN_SECONDS: ${EPISODE_MIN_SECONDS:-1}
+      EPISODE_MAX_SECONDS: ${EPISODE_MAX_SECONDS:-3600}
+      AI_MAX_REQUESTS_PER_MINUTE: ${AI_MAX_REQUESTS_PER_MINUTE:-5}
+      AI_MAX_REQUESTS_PER_DAY: ${AI_MAX_REQUESTS_PER_DAY:-100}
+      AI_PROJECT_MAX_REQUESTS_PER_DAY: ${AI_PROJECT_MAX_REQUESTS_PER_DAY:-30}
 
     ports:
       - "127.0.0.1:8000:8000"
@@ -56,8 +71,62 @@ services:
       db:
         condition: service_healthy
 
+  # Optional local TTS worker. Start with: docker compose --profile tts up -d --build piper
+  piper:
+    profiles: ["tts"]
+    build:
+      context: ./apps/piper
+    container_name: studio-piper
+    restart: unless-stopped
+    environment:
+      PIPER_VOICE: ${PIPER_VOICE:-id_ID-news_tts-medium}
+    volumes:
+      - piper_data:/data
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        python -m piper.download_voices --data-dir /data "$$PIPER_VOICE" &&
+        python -m piper.http_server --host 0.0.0.0 --port 5000
+        --model "$$PIPER_VOICE" --data-dir /data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://localhost:5000/voices', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # CPU-only 2D renderer (Pillow compositor + FFmpeg). No Blender, no GPU. Start with:
+  # docker compose --profile animation up -d --build animation-worker
+  animation-worker:
+    profiles: ["animation"]
+    build:
+      context: ./apps/animation
+    container_name: studio-animation-worker
+    restart: unless-stopped
+    environment:
+      ANIMATION_API_BASE_URL: http://api:8000
+      RENDER_TIMEOUT_SECONDS: ${RENDER_TIMEOUT_SECONDS:-600}
+      FFMPEG_MUX_TIMEOUT_SECONDS: ${FFMPEG_MUX_TIMEOUT_SECONDS:-180}
+      EPISODE_MIN_SECONDS: ${EPISODE_MIN_SECONDS:-1}
+      EPISODE_MAX_SECONDS: ${EPISODE_MAX_SECONDS:-3600}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://localhost:8100/health', timeout=2)"
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
   # n8n - Workflow automation dan AI Agent orchestration
+  # Optional: the backend does not use n8n yet. Start with: docker compose --profile automation up -d n8n
   n8n:
+    profiles: ["automation"]
     image: docker.n8n.io/n8nio/n8n:latest
     container_name: studio-n8n
     restart: unless-stopped
@@ -125,3 +194,4 @@ volumes:
   postgres_data:
   n8n_data:
   rustfs_data:
+  piper_data:

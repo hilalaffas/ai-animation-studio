@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!apps/web/.env.local.example
 
 # Python
 __pycache__/
@@ -9,6 +10,12 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+npm-debug.log*
 
 # IDE
 .vscode/
