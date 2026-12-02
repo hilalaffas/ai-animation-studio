@@ -1,0 +1,121 @@
+.library-section {
+  padding: 35px 0 44px;
+}
+.library-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+.library-heading h2 {
+  font-size: 18px;
+}
+.library-heading h2 span {
+  margin-left: 6px;
+  color: #777f77;
+  font: 11px var(--mono);
+}
+.refresh-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid #343a36;
+  border-radius: 6px;
+  background: #171a1a;
+  color: #c2c9c1;
+  font-size: 10px;
+}
+.refresh-button:hover {
+  border-color: #68765a;
+}
+.empty-library {
+  padding: 30px;
+  text-align: center;
+  border: 1px dashed #333937;
+  border-radius: 9px;
+  color: #7d857e;
+  font-size: 12px;
+}
+.asset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+}
+.asset-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #151819;
+}
+.asset-thumb {
+  display: block;
+  position: relative;
+  height: 156px;
+  background: #101212;
+}
+.asset-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+.asset-thumb:hover img {
+  transform: scale(1.035);
+}
+.asset-info {
+  padding: 11px;
+}
+.asset-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.asset-title b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 600;
+}
+.asset-title span {
+  flex: none;
+  padding: 3px 4px;
+  border-radius: 3px;
+  font: 7px var(--mono);
+  letter-spacing: 0.04em;
+}
+.tag-generated {
+  color: #d1e9a0;
+  background: #29361e;
+}
+.tag-uploaded {
+  color: #b8d8e6;
+  background: #202e35;
+}
+.tag-character {
+  color: #efd49b;
+  background: #3a3020;
+}
+.asset-info p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 8px 0;
+  color: #969e97;
+  font-size: 9px;
+}
+.asset-info time {
+  color: #69716b;
+  font: 8px var(--mono);
+}
+.footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 17px 0 23px;
+  border-top: 1px solid #ffffff12;
+  color: #626a63;
+  font: 8px var(--mono);
+  letter-spacing: 0.08em;
+}

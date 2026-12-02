@@ -1,0 +1,140 @@
+.shell {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 0 48px;
+}
+.topbar {
+  height: 76px;
+  border-bottom: 1px solid #ffffff12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  color: var(--text);
+  text-decoration: none;
+  font: 600 12px var(--mono);
+  letter-spacing: 0.05em;
+}
+.brand b {
+  color: #a0a69f;
+  font-weight: 400;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  background: var(--lime);
+  color: #151811;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font: 800 16px var(--display);
+}
+.topbar-right {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #a4aba4;
+  font: 10px var(--mono);
+  letter-spacing: 0.08em;
+}
+.online-dot,
+.provider-state span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 12px #c6f36c77;
+}
+.avatar {
+  margin-left: 8px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 10px var(--mono);
+  color: #bdc1b8;
+}
+.page-heading {
+  padding: 48px 0 34px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+}
+.eyebrow {
+  margin: 0 0 10px;
+  color: #8a928b;
+  font: 10px var(--mono);
+  letter-spacing: 0.14em;
+}
+.page-heading h1 {
+  margin: 0;
+  font: 700 clamp(34px, 4vw, 52px) / 1.08 var(--display);
+  letter-spacing: -0.055em;
+}
+.page-heading h1 span {
+  color: var(--lime);
+}
+.subheading {
+  margin: 12px 0 0;
+  max-width: 550px;
+  color: #9a9f9a;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.project-picker {
+  display: flex;
+  flex-direction: column;
+  min-width: 300px;
+  gap: 7px;
+}
+.project-picker label,
+.field {
+  color: #aab0aa;
+  font: 10px var(--mono);
+  letter-spacing: 0.1em;
+}
+.project-picker select,
+.field select,
+.field input,
+.field textarea {
+  color: var(--text);
+  background: #111314;
+  border: 1px solid #323638;
+  border-radius: 8px;
+  outline: 0;
+}
+.project-picker select {
+  height: 42px;
+  padding: 0 12px;
+  font: 13px var(--sans);
+}
+.project-id {
+  color: #69706b;
+  font: 9px var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.message {
+  margin: 0 0 18px;
+  padding: 12px 15px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.message-error {
+  color: #ffd2cb;
+  background: #402522;
+  border: 1px solid #77423c;
+}
+.message-success {
+  color: #dbf6b2;
+  background: #29351e;
+  border: 1px solid #455b32;
+}

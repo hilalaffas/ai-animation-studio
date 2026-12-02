@@ -1,0 +1,41 @@
+:root {
+  --bg: #0d0e10;
+  --panel: #151719;
+  --panel-soft: #191c1e;
+  --line: #2a2d2e;
+  --text: #f1f2ed;
+  --muted: #888e89;
+  --lime: #c6f36c;
+  --orange: #f1a66e;
+  --red: #ff8e82;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --sans: "Segoe UI", Arial, sans-serif;
+  --display: "Segoe UI", Arial, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  min-height: 100%;
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--sans);
+  background: radial-gradient(ellipse at 70% -20%, #253126 0, transparent 36%), var(--bg);
+  min-height: 100vh;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
