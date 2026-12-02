@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { API_BASE, readError } from "@/lib/api";
+import { useLoadEffect } from "@/lib/use-load-effect";
 import type { Project } from "@/lib/image-types";
 
 type TTSProvider = {
@@ -91,13 +93,8 @@ export default function AudioDesk() {
     }
   }, [projectId]);
 
-  useEffect(() => {
-    void loadWorkspace();
-  }, [loadWorkspace]);
-
-  useEffect(() => {
-    void loadHistory();
-  }, [loadHistory]);
+  useLoadEffect(loadWorkspace);
+  useLoadEffect(loadHistory);
 
   async function generateSpeech(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,16 +128,16 @@ export default function AudioDesk() {
   return (
     <main className="audio-shell">
       <header className="audio-topbar">
-        <a className="audio-brand" href="/">
+        <Link className="audio-brand" href="/">
           <span className="audio-brand-mark">A</span> AI ANIMATION <b>STUDIO</b>
-        </a>
+        </Link>
         <nav className="audio-nav-links">
-          <a className="audio-back-link" href="/approvals">
+          <Link className="audio-back-link" href="/approvals">
             Approvals
-          </a>
-          <a className="audio-back-link" href="/">
+          </Link>
+          <Link className="audio-back-link" href="/">
             Image desk
-          </a>
+          </Link>
         </nav>
       </header>
 

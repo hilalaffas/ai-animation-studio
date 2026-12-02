@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { API_BASE, readError } from "@/lib/api";
+import { useLoadEffect } from "@/lib/use-load-effect";
 import type { Project } from "@/lib/image-types";
 
 type ApprovalStatus = "pending" | "approved" | "changes_requested" | "rejected";
@@ -92,9 +94,7 @@ export default function ApprovalDesk() {
     }
   }, [mediaType, projectId, statusFilter]);
 
-  useEffect(() => {
-    void loadQueue();
-  }, [loadQueue]);
+  useLoadEffect(loadQueue);
 
   async function reviewAsset(assetId: string, decision: ApprovalDecision) {
     setBusyAsset(assetId);
@@ -174,12 +174,12 @@ export default function ApprovalDesk() {
   return (
     <main className="approval-shell">
       <header className="approval-topbar">
-        <a className="audio-brand" href="/">
+        <Link className="audio-brand" href="/">
           <span className="audio-brand-mark">A</span> AI ANIMATION <b>STUDIO</b>
-        </a>
+        </Link>
         <nav>
-          <a href="/">Image desk</a>
-          <a href="/audio">Voice desk</a>
+          <Link href="/">Image desk</Link>
+          <Link href="/audio">Voice desk</Link>
         </nav>
       </header>
 

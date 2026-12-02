@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { API_BASE, readError } from "@/lib/api";
+import { useLoadEffect } from "@/lib/use-load-effect";
 import type {
   Asset,
   CharacterOption,
@@ -170,17 +171,9 @@ export default function ImageDesk() {
     }
   }, [projectId]);
 
-  useEffect(() => {
-    void loadWorkspace();
-  }, [loadWorkspace]);
-
-  useEffect(() => {
-    void loadHistory();
-  }, [loadHistory]);
-
-  useEffect(() => {
-    void loadCharacterOptions();
-  }, [loadCharacterOptions]);
+  useLoadEffect(loadWorkspace);
+  useLoadEffect(loadHistory);
+  useLoadEffect(loadCharacterOptions);
 
   const projectLabel = useMemo(
     () => projects.find((project) => project.id === projectId)?.name || "Select a project",
